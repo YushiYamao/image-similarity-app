@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>VOICEROID2 結月ゆかり度判定アプリ(仮)</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #3730a3;
+            --primary-light: #eef2ff;
+            --text: #172033;
+            --subtext: #64748b;
+            --border: #dbe4f0;
+            --error: #b91c1c;
+            --unlocked: #7c3aed;
+        }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            background:
+                linear-gradient(
+                    135deg,
+                    #f1f5f9,
+                    #e0e7ff
+                );
+            color: var(--text);
+            font-family:
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                "Yu Gothic",
+                "Meiryo",
+                sans-serif;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 840px;
+            margin: 0 auto;
+            padding: 40px;
+            background:
+                rgba(255, 255, 255, 0.97);
+            border-radius: 24px;
+            box-shadow:
+                0 20px 50px
+                rgba(15, 23, 42, 0.12);
+        }
+
+        h1 {
+            margin: 0 0 14px;
+            font-size:
+                clamp(28px, 5vw, 40px);
+            text-align: center;
+        }
+
+        .description {
+            max-width: 680px;
+            margin: 0 auto 30px;
+            color: #50617e;
+            line-height: 1.8;
+            text-align: center;
+        }
+
+        .upload-area {
+            width: 100%;
+            min-height: 180px;
+            padding: 28px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            border:
+                2px dashed #93a8c4;
+            border-radius: 18px;
+            background: #f8fafc;
+            text-align: center;
+            cursor: pointer;
+            transition:
+                border-color 0.2s,
+                background-color 0.2s,
+                transform 0.2s;
+        }
+
+        .upload-area:hover,
+        .upload-area.dragover {
+            border-color:
+                var(--primary);
+            background:
+                var(--primary-light);
+            transform:
+                translateY(-2px);
+        }
+
+        .upload-icon {
+            font-size: 44px;
+            line-height: 1;
+        }
+
+        .upload-title {
+            display: block;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        .upload-note {
+            display: block;
+            color: var(--subtext);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        .preview-wrapper {
+            display: none;
+            margin-top: 26px;
+        }
+
+        .section-heading {
+            margin: 0 0 10px;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .single-preview {
+            width: 100%;
+            min-height: 260px;
+            max-height: 420px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #f8fafc;
+            border:
+                1px solid var(--border);
+            border-radius: 16px;
+        }
+
+        #preview {
+            display: block;
+            width: 100%;
+            max-width: 480px;
+            max-height: 390px;
+            object-fit: contain;
+            border-radius: 10px;
+        }
+
+        .button {
+            width: 100%;
+            margin-top: 22px;
+            padding: 16px 20px;
+            border: none;
+            border-radius: 14px;
+            background:
+                var(--primary);
+            color: white;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition:
+                transform 0.2s,
+                opacity 0.2s,
+                background-color 0.2s;
+        }
+
+        .button:hover:not(:disabled) {
+            transform:
+                translateY(-2px);
+            background:
+                var(--primary-dark);
+        }
+
+        .button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 26px;
+            color: var(--primary);
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .spinner {
+            width: 36px;
+            height: 36px;
+            margin: 0 auto 10px;
+            border:
+                4px solid #c7d2fe;
+            border-top-color:
+                var(--primary);
+            border-radius: 50%;
+            animation:
+                spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform:
+                    rotate(360deg);
+            }
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 28px;
+            border:
+                1px solid #c7d2fe;
+            border-radius: 20px;
+            background: #f4f6ff;
+        }
+
+        .result-title {
+            margin-bottom: 20px;
+            color: var(--primary-dark);
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .comparison-images {
+            display: grid;
+            grid-template-columns:
+                repeat(
+                    2,
+                    minmax(0, 1fr)
+                );
+            gap: 18px;
+            margin-bottom: 26px;
+        }
+
+        .comparison-card {
+            min-width: 0;
+            padding: 12px;
+            background: white;
+            border:
+                1px solid #d8def5;
+            border-radius: 14px;
+        }
+
+        .comparison-label {
+            margin-bottom: 10px;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .comparison-image-box {
+            height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #f8fafc;
+            border-radius: 10px;
+        }
+
+        .comparison-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .overall-section {
+            padding: 24px;
+            background: white;
+            border:
+                1px solid #d8def5;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .overall-caption {
+            color: var(--primary-dark);
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .score {
+            margin: 4px 0;
+            color: #312e81;
+            font-size:
+                clamp(50px, 10vw, 72px);
+            font-weight: 800;
+            line-height: 1.2;
+        }
+
+        .result-message {
+            color: #334155;
+            line-height: 1.7;
+        }
+
+        .result-label {
+            margin-top: 6px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .meter {
+            width: 100%;
+            height: 14px;
+            margin-top: 18px;
+            overflow: hidden;
+            background: #cbd5e1;
+            border-radius: 999px;
+        }
+
+        .meter-bar {
+            width: 0;
+            height: 100%;
+            background:
+                linear-gradient(
+                    90deg,
+                    #6366f1,
+                    #8b5cf6
+                );
+            border-radius: inherit;
+            transition:
+                width 0.8s ease;
+        }
+
+        /* ================================================
+           文章解放エリア
+        ================================================= */
+
+        .text-unlock-section {
+            margin-top: 26px;
+            padding: 24px;
+            background:
+                linear-gradient(
+                    135deg,
+                    #faf5ff,
+                    #eef2ff
+                );
+            border:
+                1px solid #d8b4fe;
+            border-radius: 18px;
+        }
+
+        .unlock-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        .unlock-title {
+            margin: 0;
+            color: #581c87;
+            font-size: 18px;
+        }
+
+        .unlock-rate {
+            flex-shrink: 0;
+            padding: 7px 12px;
+            background: #7c3aed;
+            border-radius: 999px;
+            color: white;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .unlocked-text-box {
+            position: relative;
+            min-height: 150px;
+            padding: 22px;
+            overflow: hidden;
+            background:
+                rgba(255, 255, 255, 0.9);
+            border:
+                1px solid #e9d5ff;
+            border-radius: 14px;
+        }
+
+        .unlocked-text {
+            margin: 0;
+            color: #3b0764;
+            font-size: 17px;
+            font-weight: 600;
+            line-height: 2;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+
+        .typing-cursor::after {
+            content: "";
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            margin-left: 4px;
+            background: #7c3aed;
+            vertical-align: -0.18em;
+            animation:
+                cursor-blink 0.8s steps(1) infinite;
+        }
+
+        @keyframes cursor-blink {
+            0%,
+            49% {
+                opacity: 1;
+            }
+
+            50%,
+            100% {
+                opacity: 0;
+            }
+        }
+
+        .locked-message {
+            display: none;
+            margin: 30px 0;
+            color: #7c3aed;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .unlock-information {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 14px;
+            color: #6b21a8;
+            font-size: 13px;
+        }
+
+        .unlock-meter {
+            height: 10px;
+            margin-top: 12px;
+            background: #ddd6fe;
+        }
+
+        .unlock-meter-bar {
+            background:
+                linear-gradient(
+                    90deg,
+                    #9333ea,
+                    #c084fc
+                );
+        }
+
+        /* ================================================
+           MSEの詳細
+        ================================================= */
+
+        .details-title {
+            margin: 28px 0 14px;
+            font-size: 16px;
+            text-align: center;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(
+                    3,
+                    minmax(0, 1fr)
+                );
+            gap: 14px;
+        }
+
+        .detail-card {
+            min-width: 0;
+            padding: 18px 12px;
+            background: white;
+            border:
+                1px solid #d8def5;
+            border-radius: 14px;
+            text-align: center;
+        }
+
+        .detail-label {
+            color: var(--subtext);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .detail-value {
+            margin-top: 7px;
+            color: var(--primary-dark);
+            font-size: 22px;
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+
+        .algorithm-note {
+            margin: 18px 0 0;
+            color: var(--subtext);
+            font-size: 12px;
+            line-height: 1.8;
+        }
+
+        /* ================================================
+           続けて別の画像を読み込むボタン
+        ================================================= */
+
+        .next-image-area {
+            margin-top: 26px;
+        }
+
+        .next-image-button {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--primary);
+            border-radius: 14px;
+            background: white;
+            color: var(--primary);
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition:
+                transform 0.2s,
+                background-color 0.2s,
+                color 0.2s,
+                box-shadow 0.2s;
+        }
+
+        .next-image-button:hover {
+            transform: translateY(-2px);
+            background: var(--primary);
+            color: white;
+            box-shadow:
+                0 10px 24px
+                rgba(79, 70, 229, 0.2);
+        }
+
+        .next-image-button:focus-visible {
+            outline: 3px solid #c7d2fe;
+            outline-offset: 3px;
+        }
+
+        .error {
+            display: none;
+            margin-top: 24px;
+            padding: 16px;
+            background: #fef2f2;
+            border:
+                1px solid #fecaca;
+            border-radius: 12px;
+            color: var(--error);
+            line-height: 1.6;
+        }
+
+        .notice {
+            margin: 24px 0 0;
+            color: var(--subtext);
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        @media (max-width: 680px) {
+            body {
+                padding: 12px;
+            }
+
+            .container {
+                padding: 26px 18px;
+                border-radius: 18px;
+            }
+
+            .comparison-images {
+                grid-template-columns: 1fr;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .comparison-image-box {
+                height: 270px;
+            }
+
+            .result {
+                padding: 20px 14px;
+            }
+
+            .overall-section {
+                padding: 20px 14px;
+            }
+
+            .text-unlock-section {
+                padding: 20px 14px;
+            }
+
+            .unlock-header {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .unlock-information {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .unlocked-text {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="container">
+        <h1>
+            画像類似度判定
+        </h1>
+
+        <p class="description">
+            VOICEROID2 結月ゆかりとの類似度を判定するアプリです。
+        </p>
+
+        <form id="compareForm">
+            <label
+                id="uploadArea"
+                class="upload-area"
+                for="imageInput"
+            >
+                <div class="upload-icon">
+                    🖼️
+                </div>
+
+                <strong class="upload-title">
+                    画像を選択またはドロップ
+                </strong>
+
+                <span class="upload-note">
+                    対応形式：JPG・PNG・WebP
+                    ／ 最大ファイルサイズ：10MB
+                </span>
+            </label>
+
+            <input
+                id="imageInput"
+                type="file"
+                name="image"
+                accept="image/jpeg,image/png,image/webp"
+                required
+            >
+
+            <section
+                id="previewWrapper"
+                class="preview-wrapper"
+            >
+                <h2 class="section-heading">
+                    選択した画像
+                </h2>
+
+                <div class="single-preview">
+                    <img
+                        id="preview"
+                        src=""
+                        alt="選択した画像のプレビュー"
+                    >
+                </div>
+            </section>
+
+            <button
+                id="compareButton"
+                class="button"
+                type="submit"
+                disabled
+            >
+                結月ゆかりと比較する
+            </button>
+        </form>
+
+        <div
+            id="loading"
+            class="loading"
+        >
+            <div class="spinner"></div>
+
+            画素の二乗誤差を計算しています
+        </div>
+
+        <section
+            id="result"
+            class="result"
+            aria-live="polite"
+        >
+            <div class="result-title">
+                判定結果
+            </div>
+
+            <div class="comparison-images">
+                <article class="comparison-card">
+                    <div class="comparison-label">
+                        VOICEROID2結月ゆかり
+                    </div>
+
+                    <div class="comparison-image-box">
+                        <img
+                            class="comparison-image"
+                            src="/reference-image"
+                            alt="基準画像"
+                        >
+                    </div>
+                </article>
+
+                <article class="comparison-card">
+                    <div class="comparison-label">
+                        アップロード画像 
+                    </div>
+
+                    <div class="comparison-image-box">
+                        <img
+                            id="uploadedResultImage"
+                            class="comparison-image"
+                            src=""
+                            alt="アップロード画像"
+                        >
+                    </div>
+                </article>
+            </div>
+
+            <section class="overall-section">
+                <div class="overall-caption">
+                    画素類似度
+                </div>
+
+                <div
+                    id="score"
+                    class="score"
+                >
+                    0.0%
+                </div>
+
+                <div
+                    id="resultMessage"
+                    class="result-message"
+                >
+                    2枚の画像を比較した結果です。
+                </div>
+
+                <div
+                    id="resultLabel"
+                    class="result-label"
+                ></div>
+
+                <div class="meter">
+                    <div
+                        id="meterBar"
+                        class="meter-bar"
+                    ></div>
+                </div>
+            </section>
+
+            <section class="text-unlock-section">
+                <div class="unlock-header">
+                    <h2 class="unlock-title">
+                        結月ゆかり
+                    </h2>
+
+                    <div
+                        id="unlockRate"
+                        class="unlock-rate"
+                    >
+                        解放率 0.0%
+                    </div>
+                </div>
+
+                <div class="unlocked-text-box">
+                    <p
+                        id="unlockedText"
+                        class="unlocked-text"
+                    ></p>
+
+                    <p
+                        id="lockedMessage"
+                        class="locked-message"
+                    >
+                        類似度が0%のため、文章はまだ解放されていません。
+                    </p>
+                </div>
+
+                <div class="unlock-information">
+                    <span>
+                        表示文字数：
+                        <strong id="visibleCharacterCount">
+                            0
+                        </strong>
+                        /
+                        <strong id="totalCharacterCount">
+                            0
+                        </strong>
+                        文字
+                    </span>
+
+                    <span id="remainingCharacterText">
+                        残り0文字
+                    </span>
+                </div>
+
+                <div class="meter unlock-meter">
+                    <div
+                        id="unlockMeterBar"
+                        class="meter-bar unlock-meter-bar"
+                    ></div>
+                </div>
+            </section>
+
+            <h2 class="details-title">
+                二乗誤差の詳細
+            </h2>
+
+            <div class="details-grid">
+                <article class="detail-card">
+                    <div class="detail-label">
+                        平均二乗誤差
+                        <br>
+                        MSE
+                    </div>
+
+                    <div
+                        id="mseValue"
+                        class="detail-value"
+                    >
+                        -
+                    </div>
+                </article>
+
+                <article class="detail-card">
+                    <div class="detail-label">
+                        二乗平均平方根誤差
+                        <br>
+                        RMSE
+                    </div>
+
+                    <div
+                        id="rmseValue"
+                        class="detail-value"
+                    >
+                        -
+                    </div>
+                </article>
+
+                <article class="detail-card">
+                    <div class="detail-label">
+                        最大誤差に対する割合
+                        <br>
+                        正規化MSE
+                    </div>
+
+                    <div
+                        id="normalizedMseValue"
+                        class="detail-value"
+                    >
+                        -
+                    </div>
+                </article>
+            </div>
+
+            <p class="algorithm-note">
+                アーティストボーカル「VOCALOID6 Voicebank AI 結月ゆかり」は、艶のある大人っぽい歌声をもつ「結月ゆかり（CV:石黒千尋）」のVOCALOID6専用ボイスバンクです。
+            </p>
+
+            <div class="next-image-area">
+                <button
+                    id="nextImageButton"
+                    class="next-image-button"
+                    type="button"
+                >
+                    続けて別の画像を読み込む
+                </button>
+            </div>
+        </section>
+
+        <div
+            id="error"
+            class="error"
+            role="alert"
+        ></div>
+
+        <p class="notice">
+            ※ 類似度は同じ画像である確率ではありません。
+            RGB画素の平均二乗誤差から変換した比較用のスコアです。
+        </p>
+    </main>
+
+    <script>
+        const form =
+            document.getElementById(
+                "compareForm"
+            );
+
+        const imageInput =
+            document.getElementById(
+                "imageInput"
+            );
+
+        const uploadArea =
+            document.getElementById(
+                "uploadArea"
+            );
+
+        const previewWrapper =
+            document.getElementById(
+                "previewWrapper"
+            );
+
+        const preview =
+            document.getElementById(
+                "preview"
+            );
+
+        const compareButton =
+            document.getElementById(
+                "compareButton"
+            );
+
+        const loading =
+            document.getElementById(
+                "loading"
+            );
+
+        const result =
+            document.getElementById(
+                "result"
+            );
+
+        const score =
+            document.getElementById(
+                "score"
+            );
+
+        const resultMessage =
+            document.getElementById(
+                "resultMessage"
+            );
+
+        const resultLabel =
+            document.getElementById(
+                "resultLabel"
+            );
+
+        const meterBar =
+            document.getElementById(
+                "meterBar"
+            );
+
+        const mseValue =
+            document.getElementById(
+                "mseValue"
+            );
+
+        const rmseValue =
+            document.getElementById(
+                "rmseValue"
+            );
+
+        const normalizedMseValue =
+            document.getElementById(
+                "normalizedMseValue"
+            );
+
+        const errorBox =
+            document.getElementById(
+                "error"
+            );
+
+        const uploadedResultImage =
+            document.getElementById(
+                "uploadedResultImage"
+            );
+
+        const unlockedText =
+            document.getElementById(
+                "unlockedText"
+            );
+
+        const lockedMessage =
+            document.getElementById(
+                "lockedMessage"
+            );
+
+        const unlockRate =
+            document.getElementById(
+                "unlockRate"
+            );
+
+        const unlockMeterBar =
+            document.getElementById(
+                "unlockMeterBar"
+            );
+
+        const visibleCharacterCount =
+            document.getElementById(
+                "visibleCharacterCount"
+            );
+
+        const totalCharacterCount =
+            document.getElementById(
+                "totalCharacterCount"
+            );
+
+        const remainingCharacterText =
+            document.getElementById(
+                "remainingCharacterText"
+            );
+
+        const nextImageButton =
+            document.getElementById(
+                "nextImageButton"
+            );
+
+        let selectedImageUrl = "";
+
+        /*
+         * タイプライター処理を識別する番号。
+         * 新しい判定が行われた際に、
+         * 古いアニメーションを停止するために使用する。
+         */
+        let typingAnimationId = 0;
+
+
+        function clampPercent(value) {
+            return Math.max(
+                0,
+                Math.min(100, value)
+            );
+        }
+
+
+        function cancelTypingAnimation() {
+            typingAnimationId += 1;
+
+            unlockedText.classList.remove(
+                "typing-cursor"
+            );
+        }
+
+
+        function resetResult() {
+            cancelTypingAnimation();
+
+            result.style.display = "none";
+            errorBox.style.display = "none";
+
+            meterBar.style.width = "0%";
+            unlockMeterBar.style.width = "0%";
+
+            unlockedText.textContent = "";
+            lockedMessage.style.display = "none";
+        }
+
+
+        function showError(message) {
+            cancelTypingAnimation();
+
+            result.style.display = "none";
+
+            errorBox.textContent = message;
+            errorBox.style.display = "block";
+        }
+
+
+        function clearSelectedImageUrl() {
+            if (selectedImageUrl) {
+                URL.revokeObjectURL(
+                    selectedImageUrl
+                );
+
+                selectedImageUrl = "";
+            }
+        }
+
+
+        /*
+         * 判定結果を片付けて、
+         * 次の画像を選択できる状態へ戻す。
+         */
+        function prepareNextComparison() {
+            cancelTypingAnimation();
+            clearSelectedImageUrl();
+
+            imageInput.value = "";
+            preview.src = "";
+            uploadedResultImage.src = "";
+
+            previewWrapper.style.display =
+                "none";
+
+            result.style.display = "none";
+            errorBox.style.display = "none";
+            loading.style.display = "none";
+
+            compareButton.disabled = true;
+
+            meterBar.style.width = "0%";
+            unlockMeterBar.style.width = "0%";
+
+            score.textContent = "0.0%";
+            resultMessage.textContent =
+                "2枚の画像を比較した結果です。";
+            resultLabel.textContent = "";
+
+            mseValue.textContent = "-";
+            rmseValue.textContent = "-";
+            normalizedMseValue.textContent = "-";
+
+            unlockedText.textContent = "";
+            lockedMessage.style.display = "none";
+            unlockRate.textContent =
+                "解放率 0.0%";
+            visibleCharacterCount.textContent =
+                "0";
+            totalCharacterCount.textContent =
+                "0";
+            remainingCharacterText.textContent =
+                "残り0文字";
+
+            uploadArea.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            /*
+             * ボタンを押した流れのまま
+             * ファイル選択画面を開く。
+             */
+            imageInput.click();
+        }
+
+
+        /*
+         * 解放された文章を、
+         * 一文字ずつタイプライター風に表示する。
+         */
+        function typeUnlockedText(text) {
+            cancelTypingAnimation();
+
+            const currentAnimationId =
+                typingAnimationId;
+
+            unlockedText.textContent = "";
+
+            if (!text) {
+                unlockedText.classList.remove(
+                    "typing-cursor"
+                );
+
+                lockedMessage.style.display =
+                    "block";
+
+                return;
+            }
+
+            lockedMessage.style.display =
+                "none";
+
+            unlockedText.classList.add(
+                "typing-cursor"
+            );
+
+            let characterIndex = 0;
+
+            /*
+             * 長い文章でも時間がかかりすぎないように、
+             * 文字数に応じて速度を自動調整する。
+             */
+            const typingDelay = Math.max(
+                8,
+                Math.min(
+                    35,
+                    2200 / text.length
+                )
+            );
+
+            function typeNextCharacter() {
+                if (
+                    currentAnimationId
+                    !== typingAnimationId
+                ) {
+                    return;
+                }
+
+                characterIndex += 1;
+
+                unlockedText.textContent =
+                    text.slice(
+                        0,
+                        characterIndex
+                    );
+
+                if (
+                    characterIndex
+                    < text.length
+                ) {
+                    window.setTimeout(
+                        typeNextCharacter,
+                        typingDelay
+                    );
+
+                    return;
+                }
+
+                unlockedText.classList.remove(
+                    "typing-cursor"
+                );
+            }
+
+            window.setTimeout(
+                typeNextCharacter,
+                200
+            );
+        }
+
+
+        function displaySelectedImage(file) {
+            resetResult();
+
+            if (!file) {
+                clearSelectedImageUrl();
+
+                preview.src = "";
+                uploadedResultImage.src = "";
+
+                previewWrapper.style.display =
+                    "none";
+
+                compareButton.disabled = true;
+
+                return;
+            }
+
+            const allowedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
+
+            if (!allowedTypes.includes(file.type)) {
+                showError(
+                    "JPG、PNGまたはWebP画像を選択してください。"
+                );
+
+                imageInput.value = "";
+
+                previewWrapper.style.display =
+                    "none";
+
+                compareButton.disabled = true;
+
+                return;
+            }
+
+            if (
+                file.size
+                > 10 * 1024 * 1024
+            ) {
+                showError(
+                    "ファイルサイズは10MB以下にしてください。"
+                );
+
+                imageInput.value = "";
+
+                previewWrapper.style.display =
+                    "none";
+
+                compareButton.disabled = true;
+
+                return;
+            }
+
+            clearSelectedImageUrl();
+
+            selectedImageUrl =
+                URL.createObjectURL(file);
+
+            preview.src =
+                selectedImageUrl;
+
+            uploadedResultImage.src =
+                selectedImageUrl;
+
+            previewWrapper.style.display =
+                "block";
+
+            compareButton.disabled = false;
+        }
+
+
+        imageInput.addEventListener(
+            "change",
+            () => {
+                displaySelectedImage(
+                    imageInput.files[0]
+                );
+            }
+        );
+
+
+        [
+            "dragenter",
+            "dragover"
+        ].forEach((eventName) => {
+            uploadArea.addEventListener(
+                eventName,
+                (event) => {
+                    event.preventDefault();
+
+                    uploadArea.classList.add(
+                        "dragover"
+                    );
+                }
+            );
+        });
+
+
+        [
+            "dragleave",
+            "drop"
+        ].forEach((eventName) => {
+            uploadArea.addEventListener(
+                eventName,
+                (event) => {
+                    event.preventDefault();
+
+                    uploadArea.classList.remove(
+                        "dragover"
+                    );
+                }
+            );
+        });
+
+
+        uploadArea.addEventListener(
+            "drop",
+            (event) => {
+                const files =
+                    event.dataTransfer.files;
+
+                if (files.length === 0) {
+                    return;
+                }
+
+                const dataTransfer =
+                    new DataTransfer();
+
+                dataTransfer.items.add(
+                    files[0]
+                );
+
+                imageInput.files =
+                    dataTransfer.files;
+
+                displaySelectedImage(
+                    files[0]
+                );
+            }
+        );
+
+
+        form.addEventListener(
+            "submit",
+            async (event) => {
+                event.preventDefault();
+                resetResult();
+
+                const file =
+                    imageInput.files[0];
+
+                if (!file) {
+                    showError(
+                        "比較する画像を選択してください。"
+                    );
+
+                    return;
+                }
+
+                const formData =
+                    new FormData();
+
+                formData.append(
+                    "image",
+                    file
+                );
+
+                loading.style.display =
+                    "block";
+
+                compareButton.disabled = true;
+
+                try {
+                    const response =
+                        await fetch(
+                            "/compare",
+                            {
+                                method: "POST",
+                                body: formData
+                            }
+                        );
+
+                    const data =
+                        await response.json();
+
+                    if (
+                        !response.ok
+                        || !data.success
+                    ) {
+                        throw new Error(
+                            data.message
+                            || "画像の比較に失敗しました。"
+                        );
+                    }
+
+                    const similarity =
+                        clampPercent(
+                            Number(
+                                data.similarity
+                            )
+                        );
+
+                    const visibleCount =
+                        Number(
+                            data.visible_character_count
+                        );
+
+                    const totalCount =
+                        Number(
+                            data.total_character_count
+                        );
+
+                    const remainingCount =
+                        Math.max(
+                            0,
+                            totalCount
+                            - visibleCount
+                        );
+
+                    score.textContent =
+                        `${similarity.toFixed(1)}%`;
+
+                    resultMessage.textContent =
+                        data.message;
+
+                    resultLabel.textContent =
+                        data.label;
+
+                    mseValue.textContent =
+                        Number(
+                            data.mse
+                        ).toFixed(2);
+
+                    rmseValue.textContent =
+                        Number(
+                            data.rmse
+                        ).toFixed(2);
+
+                    normalizedMseValue.textContent =
+                        Number(
+                            data.normalized_mse
+                        ).toFixed(6);
+
+                    unlockRate.textContent =
+                        `解放率 ${similarity.toFixed(1)}%`;
+
+                    visibleCharacterCount.textContent =
+                        String(visibleCount);
+
+                    totalCharacterCount.textContent =
+                        String(totalCount);
+
+                    remainingCharacterText.textContent =
+                        `残り${remainingCount}文字`;
+
+                    uploadedResultImage.src =
+                        selectedImageUrl;
+
+                    result.style.display =
+                        "block";
+
+                    requestAnimationFrame(
+                        () => {
+                            meterBar.style.width =
+                                `${similarity}%`;
+
+                            unlockMeterBar.style.width =
+                                `${similarity}%`;
+                        }
+                    );
+
+                    typeUnlockedText(
+                        data.partial_text || ""
+                    );
+
+                    result.scrollIntoView({
+                        behavior: "smooth",
+                        block: "start"
+                    });
+
+                } catch (error) {
+                    showError(
+                        error.message
+                    );
+
+                } finally {
+                    loading.style.display =
+                        "none";
+
+                    compareButton.disabled =
+                        false;
+                }
+            }
+        );
+
+
+        nextImageButton.addEventListener(
+            "click",
+            prepareNextComparison
+        );
+
+
+        window.addEventListener(
+            "beforeunload",
+            () => {
+                cancelTypingAnimation();
+                clearSelectedImageUrl();
+            }
+        );
+    </script>
+</body>
+</html>
